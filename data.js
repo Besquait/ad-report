@@ -1620,8 +1620,8 @@ window.DATA={
   },
   {
    "s": "Facebook Ads, страница E-Bike (Lex Lex)",
-   "rent": 27,
-   "sale": 13,
+   "rent": 33,
+   "sale": 7,
    "unk": 0
   },
   {
