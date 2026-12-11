@@ -1607,8 +1607,34 @@ window.DATA={
  "mycieSpend": 58.2,
  "lexReach": 91996,
  "lexChats": {
-  "ads": 29,
-  "page": 36,
+  "ads": 40,
+  "page": 40,
   "mp": 4
- }
+ },
+ "chatSplit": [
+  {
+   "s": "Facebook Marketplace, Олександр Попов",
+   "rent": 76,
+   "sale": 0,
+   "unk": 0
+  },
+  {
+   "s": "Facebook Ads, страница E-Bike (Lex Lex)",
+   "rent": 20,
+   "sale": 7,
+   "unk": 13
+  },
+  {
+   "s": "Facebook Marketplace, Lex Lex",
+   "rent": 3,
+   "sale": 1,
+   "unk": 0
+  },
+  {
+   "s": "OLX VeloScoot_Części (сохранились)",
+   "rent": 0,
+   "sale": 5,
+   "unk": 0
+  }
+ ]
 };
