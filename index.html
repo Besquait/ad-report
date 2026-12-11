@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Отчёт по рекламе OLX и Facebook</title>
+<meta name="claude:search" content="Дашборд расходов на рекламу Facebook и OLX с меню по кабинетам. В каждом разделе итоги, график платежей с накопительной суммой и таблица транзакций со сверкой по банковской выписке. Сделан на шаблоне админки Tabler.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css">
+<style>
+/* VOICE: обычная админка, только цифры
+   IDEA: дашборд Tabler с вертикальным меню, раздел на каждый кабинет
+   PICTURE: график платежей ApexCharts в каждом разделе
+   COLOUR and TYPE: палитра и шрифты Tabler без изменений
+   LAYOUT: меню слева, на узком экране меню строкой сверху */
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart{min-height:300px}
+.side{width:15rem;position:fixed;inset:0 auto 0 0;overflow-y:auto;z-index:10}
+.side .nav-link{border-radius:6px;padding:.5rem .75rem}
+.side .nav-link.active{background:rgba(255,255,255,.1);color:#fff}
+.side .navbar-nav{flex-direction:column}
+.side .grp{font-size:.7rem;text-transform:uppercase;opacity:.6;padding:1rem .75rem .25rem}
+.main{margin-left:15rem}
+@media(max-width:991px){.side{position:static;width:auto;inset:auto}.side .navbar-brand{padding:.5rem!important}.side .navbar-nav{flex-direction:row!important;overflow-x:auto;flex-wrap:nowrap}.side .grp{padding:.5rem .25rem 0 .75rem;white-space:nowrap;align-self:center}.side .nav-link{white-space:nowrap}.main{margin-left:0}}
+@media(max-width:600px){.card-table td,.card-table th{padding:.5rem}.hs{display:none}}
+</style></head>
+<body>
+<aside class="navbar navbar-dark bg-dark side" data-bs-theme="dark">
+<div class="container-fluid flex-column align-items-stretch p-2">
+<div class="navbar-brand px-2 py-3">Реклама OLX и Facebook</div>
+<div class="navbar-nav" id="nav"></div>
+</div></aside>
+<div class="main">
+<div class="page-header"><div class="container-xl"><div class="row align-items-center">
+<div class="col"><div class="page-pretitle" id="pre"></div><h2 class="page-title" id="title"></h2></div>
+</div></div></div>
+<div class="page-body"><div class="container-xl" id="view"></div></div>
+<footer class="footer footer-transparent"><div class="container-xl text-secondary">Источники: выписка monobank от 11.12.2026, история платежей Facebook (кабинет Олександр Попов, 11.12.2026), отчёты 3 и 4</div></footer>
+</div>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.0/dist/apexcharts.min.js"></script>
+<script>{
+const {card,cab}=window.DATA;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m==1&&h!=11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
+const np=n=>n+' '+pl(n,'платёж','платежа','платежей');
+const ts=d=>Date.UTC(+d.slice(6),+d.slice(3,5)-1,+d.slice(0,2));
+const S=(a,k)=>a.reduce((t,r)=>t+r[k],0);
+const $=id=>document.getElementById(id);
+const SECT=[
+ {id:'overview',name:'Обзор'},
+ {grp:'Facebook'},
+ {id:'fb-popov',name:'Олександр Попов',cab:'FB Олександр Попов'},
+ {id:'fb-lexlex',name:'Lex Lex',cab:'FB Lex Lex'},
+ {id:'fb-mycie',name:'Mycie Domów',cab:'FB Mycie Domów'},
+ {id:'fb-unknown',name:'Не разнесено',cab:'FB, кабинет в злотых не открыт'},
+ {grp:'OLX'},
+ {id:'olx-main',name:'Основной (Legal Bikes)',cab:'OLX основной (Legal Bikes)'},
+ {id:'olx-second',name:'Второй',cab:'OLX второй'},
+ {id:'olx-unknown',name:'Не разнесено',cab:'OLX, кабинет не открыт'},
+ {grp:'Карта'},
+ {id:'card',name:'Выписка monobank'}];
+const plat=c=>c.startsWith('FB')?'Facebook':'OLX';
+const range=a=>{const t=a.map(r=>ts(r.d));const f=x=>new Date(x).toLocaleDateString('ru-RU');return f(Math.min(...t))+'–'+f(Math.max(...t))};
+let charts=[];
+const kpi=(label,val,sub)=>`<div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">${label}</div><div class="h1 mb-1 num">${val}</div><div class="text-secondary">${sub||'&nbsp;'}</div></div></div></div>`;
+const src=s=>s=='Кабинет Facebook'?'<span class="badge bg-green-lt">Кабинет Facebook</span>':s=='Только выписка'?'<span class="badge bg-yellow-lt">Только выписка</span>':`<span class="badge bg-secondary-lt">${esc(s)}</span>`;
+const chartCard=(id,title)=>`<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">${title}</h3></div><div class="card-body"><div class="chart" id="${id}"></div></div></div></div>`;
+const combo=(el,rows,key,cur)=>{if(!window.ApexCharts){$(el).textContent='';return}
+ const by={};for(const r of rows){const t=ts(r.d);by[t]=(by[t]||0)+r[key]}
+ const xs=Object.keys(by).map(Number).sort((a,b)=>a-b);let acc=0;
+ const ch=new ApexCharts($(el),{chart:{height:300,fontFamily:'inherit',toolbar:{show:false},animations:{enabled:false}},
+  series:[{name:'За день',type:'column',data:xs.map(x=>[x,+by[x].toFixed(2)])},{name:'Накопительно',type:'line',data:xs.map(x=>[x,+(acc+=by[x]).toFixed(2)])}],
+  xaxis:{type:'datetime',labels:{datetimeUTC:true,format:'dd.MM'}},
+  yaxis:[{title:{text:'За день, '+cur},labels:{formatter:v=>Math.round(v).toLocaleString('ru-RU')}},{opposite:true,title:{text:'Накопительно, '+cur},labels:{formatter:v=>Math.round(v).toLocaleString('ru-RU')}}],
+  colors:['#066fd1','#2fb344'],stroke:{width:[0,3]},dataLabels:{enabled:false},legend:{position:'top',horizontalAlign:'left'},grid:{strokeDashArray:4},
+  tooltip:{shared:true,x:{format:'dd.MM.yyyy'},y:{formatter:v=>fmt(v)+' '+cur}},plotOptions:{bar:{columnWidth:'60%'}}});
+ ch.render();charts.push(ch)};
+const cabTable=rows=>`<div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Дата</th><th>Что оплачено</th><th class="text-end">Сумма</th><th class="hs">Источник</th><th class="text-end">По выписке, ₴</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${esc(r.d)}</td><td>${esc(r.w)}${r.note?` <span class="text-secondary">(${esc(r.note)})</span>`:''}</td><td class="text-end num">${fmt(r.a)} ${esc(r.c)}</td><td class="hs">${src(r.src)}</td><td class="text-end num">${r.u!=null?fmt(r.u):'<span class="text-secondary">не с моей карты</span>'}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td colspan="2">Итого</td><td class="text-end num">${fmt(S(rows,'a'))} ${esc(rows[0].c)}</td><td class="hs"></td><td class="text-end num">${fmt(S(rows.filter(r=>r.u!=null),'u'))}</td></tr></tfoot></table></div>`;
+const viewCab=s=>{const rows=cab.filter(r=>r.cab==s.cab).sort((a,b)=>ts(a.d)-ts(b.d)),cur=rows[0].c,my=rows.filter(r=>r.u!=null),ot=rows.filter(r=>r.u==null);
+ $('pre').textContent=plat(s.cab)+', '+range(rows);$('title').textContent=s.name;
+ return `<div class="row row-deck row-cards">${kpi('Всего',fmt(S(rows,'a'))+' '+cur,np(rows.length))}${kpi('С моей карты',fmt(S(my,'a'))+' '+cur,my.length?np(my.length)+', '+fmt(S(my,'u'))+' ₴ по выписке':'')}${kpi('Не с моей карты',fmt(S(ot,'a'))+' '+cur,ot.length?np(ot.length):'')}${kpi('Средний платёж',fmt(S(rows,'a')/rows.length)+' '+cur,'')}
+ ${chartCard('ch1','Платежи, '+cur)}
+ <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Транзакции</h3></div>${cabTable(rows)}</div></div></div>`};
+const after={};
+const viewOverview=()=>{$('pre').textContent=range(cab);$('title').textContent='Обзор';
+ const list=SECT.filter(s=>s.cab).map(s=>{const rows=cab.filter(r=>r.cab==s.cab),my=rows.filter(r=>r.u!=null);return {s,rows,my,cur:rows[0].c}});
+ const zl=cab.filter(r=>r.c=='zł'),uah=cab.filter(r=>r.c=='₴');
+ return `<div class="row row-deck row-cards">${kpi('С моей карты',fmt(S(card,'uah'))+' ₴',np(card.length)+' по выписке')}${kpi('Facebook, гривневый кабинет',fmt(S(uah,'a'))+' ₴',np(uah.length))}${kpi('Кабинеты в злотых',fmt(S(zl,'a'))+' zł',np(zl.length))}${kpi('Не с моей карты',fmt(S(cab.filter(r=>r.u==null),'a'))+' zł',np(cab.filter(r=>r.u==null).length))}
+ ${chartCard('ch1','С моей карты по дням, ₴')}
+ <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Кабинеты</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Кабинет</th><th>Площадка</th><th class="text-end">Платежей</th><th class="text-end">Всего</th><th class="text-end">С моей карты</th><th class="text-end">Не с моей карты</th><th class="text-end hs">По выписке, ₴</th></tr></thead><tbody>${list.map(({s,rows,my,cur})=>`<tr><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${plat(s.cab)}</td><td class="text-end">${rows.length}</td><td class="text-end num fw-bold">${fmt(S(rows,'a'))} ${cur}</td><td class="text-end num">${my.length?fmt(S(my,'a'))+' '+cur:''}</td><td class="text-end num">${rows.length>my.length?fmt(S(rows,'a')-S(my,'a'))+' '+cur:''}</td><td class="text-end num hs">${my.length?fmt(S(my,'u')):''}</td></tr>`).join('')}</tbody></table></div></div></div></div>`};
+const viewCard=()=>{const rows=[...card].sort((a,b)=>ts(a.d)-ts(b.d));$('pre').textContent=range(rows);$('title').textContent='Выписка monobank';
+ const fb=rows.filter(r=>r.p=='Facebook'),olx=rows.filter(r=>r.p=='OLX');
+ return `<div class="row row-deck row-cards">${kpi('Всего',fmt(S(rows,'uah'))+' ₴',np(rows.length))}${kpi('Facebook',fmt(S(fb,'uah'))+' ₴',np(fb.length))}${kpi('OLX',fmt(S(olx,'uah'))+' ₴',np(olx.length))}${kpi('Код операций','7311','рекламные услуги')}
+ ${chartCard('ch1','Списания по дням, ₴')}
+ <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Списания</h3></div><div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Дата</th><th class="hs">Время</th><th>Площадка</th><th>Кабинет, что оплачено</th><th class="text-end">Сумма, ₴</th><th class="text-end hs">В валюте</th><th class="text-end hs">Курс</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${esc(r.d)}</td><td class="hs text-secondary">${esc(r.t)}</td><td>${r.p=='Facebook'?'<span class="badge bg-primary-lt">Facebook</span>':'<span class="badge bg-orange-lt">OLX</span>'}</td><td>${esc(r.n)}</td><td class="text-end num">${fmt(r.uah)}</td><td class="text-end num hs text-secondary">${fmt(r.cur)} ${esc(r.c)}</td><td class="text-end num hs text-secondary">${r.c=='UAH'?'':r.rate.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td colspan="4">Итого</td><td class="text-end num">${fmt(S(rows,'uah'))}</td><td class="hs"></td><td class="hs"></td></tr></tfoot></table></div></div></div></div>`};
+const route=()=>{const id=location.hash.slice(1)||'overview';const s=SECT.find(x=>x.id==id)||SECT[0];
+ charts.forEach(c=>c.destroy());charts=[];
+ $('nav').innerHTML=SECT.map(x=>x.grp?`<div class="grp">${x.grp}</div>`:`<a class="nav-link${x.id==s.id?' active':''}" href="#${x.id}">${esc(x.name)}</a>`).join('');
+ if(s.id=='overview'){$('view').innerHTML=viewOverview();combo('ch1',card,'uah','₴')}
+ else if(s.id=='card'){$('view').innerHTML=viewCard();combo('ch1',card,'uah','₴')}
+ else{$('view').innerHTML=viewCab(s);combo('ch1',cab.filter(r=>r.cab==s.cab),'a',cab.find(r=>r.cab==s.cab).c)}
+ scrollTo(0,0)};
+addEventListener('hashchange',route);route();
+}</script>
+</body></html>
