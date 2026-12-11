@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Отчёт по рекламе OLX и Facebook</title>
-<meta name="claude:search" content="Дашборд расходов на рекламу Facebook и OLX с меню по кабинетам. В каждом разделе итоги, график платежей с накопительной суммой и таблица транзакций со сверкой по банковской выписке. Сделан на шаблоне админки Tabler.">
+<meta name="claude:search" content="Дашборд расходов на рекламу Facebook и OLX с меню по кабинетам и статистикой объявлений Marketplace: показы, охват, чаты по дням. В каждом разделе итоги, график платежей с накопительной суммой и таблица транзакций со сверкой по банковской выписке. Сделан на шаблоне админки Tabler.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css">
 <style>
 /* VOICE: обычная админка, только цифры
@@ -37,7 +37,7 @@
 <script src="data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.0/dist/apexcharts.min.js"></script>
 <script>{
-const {card,cab}=window.DATA;
+const {card,cab,market,kind}=window.DATA;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m==1&&h!=11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
@@ -47,8 +47,12 @@ const S=(a,k)=>a.reduce((t,r)=>t+r[k],0);
 const $=id=>document.getElementById(id);
 const SECT=[
  {id:'overview',name:'Обзор'},
- {grp:'Facebook'},
- {id:'fb-popov',name:'Олександр Попов',cab:'FB Олександр Попов'},
+ {grp:'Facebook Marketplace'},
+ {id:'mp-stats',name:'Статистика',mp:'stats'},
+ {id:'mp-listings',name:'Объявления',mp:'listings'},
+ {id:'mp-chats',name:'Чаты',mp:'chats'},
+ {id:'fb-popov',name:'Оплаты (кабинет Попов)',cab:'FB Олександр Попов'},
+ {grp:'Facebook Ads'},
  {id:'fb-lexlex',name:'Lex Lex',cab:'FB Lex Lex'},
  {id:'fb-mycie',name:'Mycie Domów',cab:'FB Mycie Domów'},
  {id:'fb-unknown',name:'Не разнесено',cab:'FB, кабинет в злотых не открыт'},
@@ -58,7 +62,7 @@ const SECT=[
  {id:'olx-unknown',name:'Не разнесено',cab:'OLX, кабинет не открыт'},
  {grp:'Карта'},
  {id:'card',name:'Выписка monobank'}];
-const plat=c=>c.startsWith('FB')?'Facebook':'OLX';
+const plat=c=>kind[c]=='mp'?'Facebook Marketplace':kind[c]=='ads'?'Facebook Ads':'OLX';
 const range=a=>{const t=a.map(r=>ts(r.d));const f=x=>new Date(x).toLocaleDateString('ru-RU');return f(Math.min(...t))+'–'+f(Math.max(...t))};
 let charts=[];
 const kpi=(label,val,sub)=>`<div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">${label}</div><div class="h1 mb-1 num">${val}</div><div class="text-secondary">${sub||'&nbsp;'}</div></div></div></div>`;
@@ -67,7 +71,7 @@ const chartCard=(id,title)=>`<div class="col-12"><div class="card"><div class="c
 const combo=(el,rows,key,cur)=>{if(!window.ApexCharts){$(el).textContent='';return}
  const by={};for(const r of rows){const t=ts(r.d);by[t]=(by[t]||0)+r[key]}
  const xs=Object.keys(by).map(Number).sort((a,b)=>a-b);let acc=0;
- const ch=new ApexCharts($(el),{chart:{height:300,fontFamily:'inherit',toolbar:{show:false},animations:{enabled:false}},
+ const ch=new ApexCharts($(el),{chart:{height:300,fontFamily:'inherit',toolbar:{show:false},zoom:{enabled:false},animations:{enabled:false}},
   series:[{name:'За день',type:'column',data:xs.map(x=>[x,+by[x].toFixed(2)])},{name:'Накопительно',type:'line',data:xs.map(x=>[x,+(acc+=by[x]).toFixed(2)])}],
   xaxis:{type:'datetime',labels:{datetimeUTC:true,format:'dd.MM'}},
   yaxis:[{title:{text:'За день, '+cur},labels:{formatter:v=>Math.round(v).toLocaleString('ru-RU')}},{opposite:true,title:{text:'Накопительно, '+cur},labels:{formatter:v=>Math.round(v).toLocaleString('ru-RU')}}],
@@ -84,20 +88,53 @@ const after={};
 const viewOverview=()=>{$('pre').textContent=range(cab);$('title').textContent='Обзор';
  const list=SECT.filter(s=>s.cab).map(s=>{const rows=cab.filter(r=>r.cab==s.cab),my=rows.filter(r=>r.u!=null);return {s,rows,my,cur:rows[0].c}});
  const zl=cab.filter(r=>r.c=='zł'),uah=cab.filter(r=>r.c=='₴');
- return `<div class="row row-deck row-cards">${kpi('С моей карты',fmt(S(card,'uah'))+' ₴',np(card.length)+' по выписке')}${kpi('Facebook, гривневый кабинет',fmt(S(uah,'a'))+' ₴',np(uah.length))}${kpi('Кабинеты в злотых',fmt(S(zl,'a'))+' zł',np(zl.length))}${kpi('Не с моей карты',fmt(S(cab.filter(r=>r.u==null),'a'))+' zł',np(cab.filter(r=>r.u==null).length))}
+ const K=k=>cab.filter(r=>kind[r.cab]==k),olx=cab.filter(r=>!kind[r.cab]);
+ return `<div class="row row-deck row-cards">${kpi('С моей карты',fmt(S(card,'uah'))+' ₴',np(card.length)+' по выписке')}${kpi('Facebook Marketplace',fmt(S(K('mp'),'a'))+' ₴',np(K('mp').length)+', '+market.chats.length+' чатов')}${kpi('Facebook Ads',fmt(S(K('ads'),'a'))+' zł',np(K('ads').length))}${kpi('OLX',fmt(S(olx,'a'))+' zł',np(olx.length))}
  ${chartCard('ch1','С моей карты по дням, ₴')}
- <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Кабинеты</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Кабинет</th><th>Площадка</th><th class="text-end">Платежей</th><th class="text-end">Всего</th><th class="text-end">С моей карты</th><th class="text-end">Не с моей карты</th><th class="text-end hs">По выписке, ₴</th></tr></thead><tbody>${list.map(({s,rows,my,cur})=>`<tr><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${plat(s.cab)}</td><td class="text-end">${rows.length}</td><td class="text-end num fw-bold">${fmt(S(rows,'a'))} ${cur}</td><td class="text-end num">${my.length?fmt(S(my,'a'))+' '+cur:''}</td><td class="text-end num">${rows.length>my.length?fmt(S(rows,'a')-S(my,'a'))+' '+cur:''}</td><td class="text-end num hs">${my.length?fmt(S(my,'u')):''}</td></tr>`).join('')}</tbody></table></div></div></div></div>`};
+ <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Кабинеты</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Кабинет</th><th>Площадка</th><th class="text-end">Платежей</th><th class="text-end">Всего</th><th class="text-end">С моей карты</th><th class="text-end">Не с моей карты</th><th class="text-end hs">По выписке, ₴</th></tr></thead><tbody>${list.map(({s,rows,my,cur})=>`<tr><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${kind[s.cab]=='mp'?'Facebook Marketplace':kind[s.cab]=='ads'?'Facebook Ads':'OLX'}</td><td class="text-end">${rows.length}</td><td class="text-end num fw-bold">${fmt(S(rows,'a'))} ${cur}</td><td class="text-end num">${my.length?fmt(S(my,'a'))+' '+cur:''}</td><td class="text-end num">${rows.length>my.length?fmt(S(rows,'a')-S(my,'a'))+' '+cur:''}</td><td class="text-end num hs">${my.length?fmt(S(my,'u')):''}</td></tr>`).join('')}</tbody></table></div></div></div></div>`};
 const viewCard=()=>{const rows=[...card].sort((a,b)=>ts(a.d)-ts(b.d));$('pre').textContent=range(rows);$('title').textContent='Выписка monobank';
  const fb=rows.filter(r=>r.p=='Facebook'),olx=rows.filter(r=>r.p=='OLX');
  return `<div class="row row-deck row-cards">${kpi('Всего',fmt(S(rows,'uah'))+' ₴',np(rows.length))}${kpi('Facebook',fmt(S(fb,'uah'))+' ₴',np(fb.length))}${kpi('OLX',fmt(S(olx,'uah'))+' ₴',np(olx.length))}${kpi('Код операций','7311','рекламные услуги')}
  ${chartCard('ch1','Списания по дням, ₴')}
  <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Списания</h3></div><div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Дата</th><th class="hs">Время</th><th>Площадка</th><th>Кабинет, что оплачено</th><th class="text-end">Сумма, ₴</th><th class="text-end hs">В валюте</th><th class="text-end hs">Курс</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num">${esc(r.d)}</td><td class="hs text-secondary">${esc(r.t)}</td><td>${r.p=='Facebook'?'<span class="badge bg-primary-lt">Facebook</span>':'<span class="badge bg-orange-lt">OLX</span>'}</td><td>${esc(r.n)}</td><td class="text-end num">${fmt(r.uah)}</td><td class="text-end num hs text-secondary">${fmt(r.cur)} ${esc(r.c)}</td><td class="text-end num hs text-secondary">${r.c=='UAH'?'':r.rate.toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td colspan="4">Итого</td><td class="text-end num">${fmt(S(rows,'uah'))}</td><td class="hs"></td><td class="hs"></td></tr></tfoot></table></div></div></div></div>`};
+
+const mtabs=cur=>`<div class="card mb-3"><div class="card-header"><ul class="nav nav-tabs card-header-tabs">${[['mp-stats','Статистика'],['mp-listings','Объявления'],['mp-chats','Чаты'],['fb-popov','Оплаты']].map(([h,n])=>`<li class="nav-item"><a class="nav-link${h==cur?' active':''}" href="#${h}">${n}</a></li>`).join('')}</ul></div></div>`;
+const LS=market.listings,CH=market.chats,cnt=id=>CH.filter(c=>c.l==id).length;
+const paidMp=S(cab.filter(r=>kind[r.cab]=='mp'),'a'),TT=market.total;
+const int=n=>n.toLocaleString('ru-RU');
+const viewMp=s=>{const r0=CH.map(c=>ts(c.d));const f=x=>new Date(x).toLocaleDateString('ru-RU');
+ $('pre').textContent='Facebook Marketplace, '+f(Math.min(...r0))+'–'+f(Math.max(...r0));$('title').textContent=s.name;
+ let h=mtabs(s.id)+'<div class="row row-deck row-cards">';
+ if(s.mp=='stats'){
+  h+=kpi('Оплачено',fmt(paidMp)+' ₴','открутка '+fmt(TT.spend)+' ₴ без НДС')+kpi('Показы',int(TT.impr),'охват '+int(TT.reach))+kpi('Чаты',int(CH.length),'во входящих Marketplace')+kpi('Цена чата',fmt(paidMp/CH.length)+' ₴','оплачено / чаты');
+  h+=chartCard('ch1','Чаты по дням')+chartCard('ch2','Показы и охват по объявлениям');
+  h+=`<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Продвижение по объявлениям</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Объявление</th><th class="hs">Старт</th><th class="text-end">Открутка, ₴</th><th class="text-end">Показы</th><th class="text-end hs">Охват</th><th class="text-end">Чаты</th><th class="text-end">Цена чата, ₴</th></tr></thead><tbody>${LS.filter(l=>l.camp).map(l=>`<tr><td>${esc(l.short)}</td><td class="hs num">${esc(l.camp.start)}</td><td class="text-end num">${fmt(l.camp.spend)}</td><td class="text-end num">${int(l.camp.impr)}</td><td class="text-end num hs">${int(l.camp.reach)}</td><td class="text-end num fw-bold">${cnt(l.id)}</td><td class="text-end num">${cnt(l.id)?fmt(l.camp.spend/cnt(l.id)):''}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td>Итого</td><td class="hs"></td><td class="text-end num">${fmt(TT.spend)}</td><td class="text-end num">${int(TT.impr)}</td><td class="text-end num hs">${int(TT.reach)}</td><td class="text-end num">${LS.filter(l=>l.camp).reduce((t,l)=>t+cnt(l.id),0)}</td><td class="text-end num">${fmt(TT.spend/LS.filter(l=>l.camp).reduce((t,l)=>t+cnt(l.id),0))}</td></tr></tfoot></table></div><div class="card-footer text-secondary">Открутка из Ads Manager за 01.01–10.12.2026. Оплачено больше открутки на НДС. Долг кабинета ${fmt(market.debt)} ₴</div></div></div>`;
+ } else if(s.mp=='listings'){
+  const I=market.insights30;
+  h+=kpi('Объявлений',LS.length,LS.filter(l=>l.status=='Активное').length+' активных')+kpi('Клики за 30 дней',int(I.clicks),'все объявления')+kpi('Репосты за 30 дней',int(I.shares),'')+kpi('Подписчики',int(I.followers),'в Marketplace');
+  h+=chartCard('ch1','Чаты по объявлениям');
+  h+=`<div class="col-12"><div class="card"><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Объявление</th><th class="text-end">Цена, zł/нед</th><th>Статус</th><th class="hs">Опубликовано</th><th>Продвижение</th><th class="text-end">Чаты</th><th class="text-end hs">Клики сейчас</th></tr></thead><tbody>${LS.map(l=>`<tr><td>${esc(l.t)}</td><td class="text-end num">${l.price}</td><td><span class="badge ${l.status=='Активное'?'bg-green-lt':'bg-secondary-lt'}">${esc(l.status)}</span></td><td class="hs num">${esc(l.pub)}</td><td>${l.promo?'<span class="badge bg-blue-lt">Да</span>':'<span class="text-secondary">Нет</span>'}</td><td class="text-end num fw-bold">${cnt(l.id)}</td><td class="text-end num hs">${l.clicks}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+ } else {
+  h+=kpi('Чатов',int(CH.length),'во входящих Marketplace')+kpi('Первый',esc(CH.map(c=>c.d).sort((a,b)=>ts(a)-ts(b))[0]),'')+kpi('Последний',esc(CH.map(c=>c.d).sort((a,b)=>ts(b)-ts(a))[0]),'')+kpi('В среднем',fmt(CH.length/new Set(CH.map(c=>c.d)).size),'чата в день с чатами');
+  h+=chartCard('ch1','Чаты по дням и объявлениям');
+  const days=[...new Set(CH.map(c=>c.d))].sort((a,b)=>ts(b)-ts(a));
+  h+=`<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">По дням</h3></div><div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Дата</th>${LS.filter(l=>cnt(l.id)).map(l=>`<th class="text-end">${esc(l.short)}</th>`).join('')}<th class="text-end">Всего</th></tr></thead><tbody>${days.map(d=>`<tr><td class="num">${esc(d)}</td>${LS.filter(l=>cnt(l.id)).map(l=>{const n=CH.filter(c=>c.d==d&&c.l==l.id).length;return `<td class="text-end num">${n||''}</td>`}).join('')}<td class="text-end num fw-bold">${CH.filter(c=>c.d==d).length}</td></tr>`).join('')}</tbody></table></div><div class="card-footer text-secondary">Имена и тексты сообщений не публикуются</div></div></div>`;
+ }
+ return h+'</div>'};
+const stack=(el,by)=>{if(!window.ApexCharts)return;const ls=LS.filter(l=>cnt(l.id));
+ const days=[...new Set(CH.map(c=>c.d))].sort((a,b)=>ts(a)-ts(b));
+ const ch=new ApexCharts($(el),{chart:{type:'bar',stacked:true,height:300,fontFamily:'inherit',toolbar:{show:false},zoom:{enabled:false},animations:{enabled:false}},
+  series:ls.map(l=>({name:l.short,data:days.map(d=>[ts(d),CH.filter(c=>c.d==d&&c.l==l.id).length])})),
+  xaxis:{type:'datetime',labels:{datetimeUTC:true,format:'dd.MM'}},yaxis:{labels:{formatter:v=>Math.round(v)}},dataLabels:{enabled:false},legend:{position:'top',horizontalAlign:'left'},grid:{strokeDashArray:4},tooltip:{x:{format:'dd.MM.yyyy'}},plotOptions:{bar:{columnWidth:'70%'}}});
+ ch.render();charts.push(ch)};
+const bars=(el,cats,series,horiz)=>{if(!window.ApexCharts)return;const ch=new ApexCharts($(el),{chart:{type:'bar',height:300,fontFamily:'inherit',toolbar:{show:false},animations:{enabled:false}},series,xaxis:{categories:cats,labels:{formatter:v=>typeof v=='number'?Math.round(v).toLocaleString('ru-RU'):v}},plotOptions:{bar:{horizontal:!!horiz,barHeight:'60%',columnWidth:'50%'}},dataLabels:{enabled:false},legend:{position:'top',horizontalAlign:'left'},grid:{strokeDashArray:4}});ch.render();charts.push(ch)};
 const route=()=>{const id=location.hash.slice(1)||'overview';const s=SECT.find(x=>x.id==id)||SECT[0];
  charts.forEach(c=>c.destroy());charts=[];
  $('nav').innerHTML=SECT.map(x=>x.grp?`<div class="grp">${x.grp}</div>`:`<a class="nav-link${x.id==s.id?' active':''}" href="#${x.id}">${esc(x.name)}</a>`).join('');
- if(s.id=='overview'){$('view').innerHTML=viewOverview();combo('ch1',card,'uah','₴')}
+ if(s.mp){$('view').innerHTML=viewMp(s);if(s.mp=='stats'){stack('ch1');const c=LS.filter(l=>l.camp);bars('ch2',c.map(l=>l.short),[{name:'Показы',data:c.map(l=>l.camp.impr)},{name:'Охват',data:c.map(l=>l.camp.reach)}],true)}else if(s.mp=='listings'){const c=LS.filter(l=>cnt(l.id));bars('ch1',c.map(l=>l.short),[{name:'Чаты',data:c.map(l=>cnt(l.id))}],true)}else stack('ch1')}
+ else if(s.id=='overview'){$('view').innerHTML=viewOverview();combo('ch1',card,'uah','₴')}
  else if(s.id=='card'){$('view').innerHTML=viewCard();combo('ch1',card,'uah','₴')}
- else{$('view').innerHTML=viewCab(s);combo('ch1',cab.filter(r=>r.cab==s.cab),'a',cab.find(r=>r.cab==s.cab).c)}
+ else{$('view').innerHTML=(s.id=='fb-popov'?mtabs('fb-popov'):'')+viewCab(s);combo('ch1',cab.filter(r=>r.cab==s.cab),'a',cab.find(r=>r.cab==s.cab).c)}
  scrollTo(0,0)};
 addEventListener('hashchange',route);route();
 }</script>
