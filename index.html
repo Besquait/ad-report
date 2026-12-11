@@ -37,7 +37,7 @@
 <script src="data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.0/dist/apexcharts.min.js"></script>
 <script>{
-const {card,cab,market,kind}=window.DATA;
+const {card,cab,market,kind,olx2}=window.DATA;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m==1&&h!=11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c};
@@ -57,7 +57,7 @@ const SECT=[
  {id:'fb-unknown',name:'Не разнесено',cab:'FB, кабинет в злотых не открыт'},
  {grp:'OLX'},
  {id:'olx-main',name:'Основной (Legal Bikes)',cab:'OLX основной (Legal Bikes)'},
- {id:'olx-second',name:'Второй',cab:'OLX второй'},
+ {id:'olx-second',name:'VeloScoot_Części',cab:'OLX второй'},
  {id:'olx-unknown',name:'Не разнесено',cab:'OLX, кабинет не открыт'},
  {grp:'Карта'},
  {id:'card',name:'Выписка monobank'}];
@@ -65,7 +65,7 @@ const plat=c=>kind[c]=='mp'?'Facebook Marketplace':kind[c]=='ads'?'Facebook Ads'
 const range=a=>{const t=a.map(r=>ts(r.d));const f=x=>new Date(x).toLocaleDateString('ru-RU');return f(Math.min(...t))+'–'+f(Math.max(...t))};
 let charts=[];
 const kpi=(label,val,sub)=>`<div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">${label}</div><div class="h1 mb-1 num">${val}</div><div class="text-secondary">${sub||'&nbsp;'}</div></div></div></div>`;
-const src=s=>s=='Кабинет Facebook'?'<span class="badge bg-green-lt">Кабинет Facebook</span>':s=='Только выписка'?'<span class="badge bg-yellow-lt">Только выписка</span>':`<span class="badge bg-secondary-lt">${esc(s)}</span>`;
+const src=s=>s=='Кабинет OLX'?'<span class="badge bg-green-lt">Кабинет OLX</span>':s=='Кабинет Facebook'?'<span class="badge bg-green-lt">Кабинет Facebook</span>':s=='Только выписка'?'<span class="badge bg-yellow-lt">Только выписка</span>':`<span class="badge bg-secondary-lt">${esc(s)}</span>`;
 const chartCard=(id,title)=>`<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">${title}</h3></div><div class="card-body"><div class="chart" id="${id}"></div></div></div></div>`;
 const combo=(el,rows,key,cur)=>{if(!window.ApexCharts){$(el).textContent='';return}
  const by={};for(const r of rows){const t=ts(r.d);by[t]=(by[t]||0)+r[key]}
@@ -123,13 +123,14 @@ const stack=(el,by)=>{if(!window.ApexCharts)return;const ls=LS.filter(l=>cnt(l.i
   xaxis:{type:'datetime',labels:{datetimeUTC:true,format:'dd.MM'}},yaxis:{labels:{formatter:v=>Math.round(v)}},dataLabels:{enabled:false},legend:{position:'top',horizontalAlign:'left'},grid:{strokeDashArray:4},tooltip:{x:{format:'dd.MM.yyyy'}},plotOptions:{bar:{columnWidth:'70%'}}});
  ch.render();charts.push(ch)};
 const bars=(el,cats,series,horiz)=>{if(!window.ApexCharts)return;const ch=new ApexCharts($(el),{chart:{type:'bar',height:300,fontFamily:'inherit',toolbar:{show:false},animations:{enabled:false}},series,xaxis:{categories:cats,labels:{formatter:v=>typeof v=='number'?Math.round(v).toLocaleString('ru-RU'):v}},plotOptions:{bar:{horizontal:!!horiz,barHeight:'60%',columnWidth:'50%'}},dataLabels:{enabled:false},legend:{position:'top',horizontalAlign:'left'},grid:{strokeDashArray:4}});ch.render();charts.push(ch)};
+const olxList=()=>{const T=k=>olx2.reduce((t,x)=>t+x[k],0);return `<div class="row row-deck row-cards mt-3">${kpi('Объявлений',olx2.length,'аккаунт VeloScoot_Części')}${kpi('Просмотры',int(T('v')),'')}${kpi('Показы телефона',int(T('ph')),'')}${kpi('Сообщения',int(T('m')),'')}<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Объявления</h3></div><div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Товар</th><th class="text-end hs">Цена, zł</th><th class="hs">Статус</th><th class="text-end">Просмотры</th><th class="text-end">Телефон</th><th class="text-end">Сообщения</th></tr></thead><tbody>${olx2.slice().sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.t)}</td><td class="text-end num hs">${x.p??''}</td><td class="hs"><span class="badge bg-secondary-lt">${esc(x.st)}</span></td><td class="text-end num">${int(x.v)}</td><td class="text-end num">${x.ph}</td><td class="text-end num fw-bold">${x.m}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td>Итого</td><td class="hs"></td><td class="hs"></td><td class="text-end num">${int(T('v'))}</td><td class="text-end num">${T('ph')}</td><td class="text-end num">${T('m')}</td></tr></tfoot></table></div></div></div></div>`};
 const route=()=>{const id=location.hash.slice(1)||'overview';const s=SECT.find(x=>x.id==id)||SECT[0];
  charts.forEach(c=>c.destroy());charts=[];
  $('nav').innerHTML=SECT.map(x=>x.grp?`<div class="grp">${x.grp}</div>`:`<a class="nav-link${x.id==s.id?' active':''}" href="#${x.id}">${esc(x.name)}</a>`).join('');
  if(s.mp){$('view').innerHTML=viewMp(s);if(s.mp=='stats'){stack('ch1');const c=LS.filter(l=>l.camp);bars('ch2',c.map(l=>l.short),[{name:'Показы',data:c.map(l=>l.camp.impr)},{name:'Охват',data:c.map(l=>l.camp.reach)}],true)}else stack('ch1')}
  else if(s.id=='overview'){$('view').innerHTML=viewOverview();combo('ch1',card,'uah','₴')}
  else if(s.id=='card'){$('view').innerHTML=viewCard();combo('ch1',card,'uah','₴')}
- else{$('view').innerHTML=(s.id=='fb-popov'?mtabs('fb-popov'):'')+viewCab(s);combo('ch1',cab.filter(r=>r.cab==s.cab),'a',cab.find(r=>r.cab==s.cab).c)}
+ else{$('view').innerHTML=(s.id=='fb-popov'?mtabs('fb-popov'):'')+viewCab(s)+(s.cab=='OLX второй'?olxList():'');combo('ch1',cab.filter(r=>r.cab==s.cab),'a',cab.find(r=>r.cab==s.cab).c)}
  scrollTo(0,0)};
 addEventListener('hashchange',route);route();
 }</script>

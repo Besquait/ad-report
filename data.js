@@ -349,16 +349,6 @@ window.DATA={
    "c": "PLN",
    "rate": 12.04,
    "n": "Кабинет в злотых"
-  },
-  {
-   "d": "01.10.2026",
-   "t": "21:35",
-   "p": "Facebook",
-   "uah": 51.53,
-   "cur": 4.36,
-   "c": "PLN",
-   "rate": 11.82,
-   "n": "Кабинет в злотых"
   }
  ],
  "cab": [
@@ -414,7 +404,7 @@ window.DATA={
   },
   {
    "d": "12.07.2026",
-   "src": "Отчёт 3",
+   "src": "Кабинет OLX",
    "cab": "OLX второй",
    "w": "Pakiet 5 ogłoszeń Ultra, Eahora Juliet",
    "a": 304.49,
@@ -444,7 +434,7 @@ window.DATA={
   },
   {
    "d": "14.07.2026",
-   "src": "Отчёт 3",
+   "src": "Кабинет OLX",
    "cab": "OLX второй",
    "w": "Megapakiet 5 ogłoszeń, Hulajnoga Bogist M5 Pro",
    "a": 44.99,
@@ -627,7 +617,7 @@ window.DATA={
   },
   {
    "d": "11.08.2026",
-   "src": "Отчёт 4",
+   "src": "Кабинет OLX",
    "cab": "OLX второй",
    "w": "Pakiet 3 ogłoszeń Basic, мойка фасадов",
    "a": 85.99,
@@ -856,16 +846,6 @@ window.DATA={
    "a": 11.62,
    "c": "zł",
    "u": 139.87,
-   "note": ""
-  },
-  {
-   "d": "01.10.2026",
-   "src": "Только выписка",
-   "cab": "FB, кабинет в злотых не открыт",
-   "w": "Списание 4,36 PLN",
-   "a": 4.36,
-   "c": "zł",
-   "u": 51.53,
    "note": ""
   }
  ],
@@ -1369,5 +1349,151 @@ window.DATA={
   "FB Lex Lex": "ads",
   "FB Mycie Domów": "ads",
   "FB, кабинет в злотых не открыт": "ads"
- }
+ },
+ "olx2": [
+  {
+   "t": "Hulajnoga elektryczna iScooter i9 Max, na części",
+   "p": 250,
+   "v": 430,
+   "f": 0,
+   "ph": 10,
+   "m": 5,
+   "st": "Не оплачено"
+  },
+  {
+   "t": "Kontroler e-bike 52V 28A ordoospeed",
+   "p": 88,
+   "v": 99,
+   "f": 0,
+   "ph": 1,
+   "m": 0,
+   "st": "Не оплачено"
+  },
+  {
+   "t": "Bateria 52V 21Ah, 18650, XT60",
+   "p": 600,
+   "v": 61,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Не оплачено"
+  },
+  {
+   "t": "Bateria 48V 11Ah 528Wh YiChi, XT60",
+   "p": 320,
+   "v": 67,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Не оплачено"
+  },
+  {
+   "t": "Bateria 18650 z BMS, na części",
+   "p": 180,
+   "v": 46,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Не оплачено"
+  },
+  {
+   "t": "Hulajnoga Bogist M5 Pro z siodełkiem, na części",
+   "p": 400,
+   "v": 551,
+   "f": 0,
+   "ph": 7,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Hulajnoga NAVEE V50, na części",
+   "p": 450,
+   "v": 39,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Hulajnoga KuKirin S1 Pro, sprawna",
+   "p": 950,
+   "v": 265,
+   "f": 0,
+   "ph": 2,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "eSwing M13 z siodełkiem, na części",
+   "p": 350,
+   "v": 262,
+   "f": 0,
+   "ph": 1,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Hulajnoga JOYOR A5, na części",
+   "p": 300,
+   "v": 80,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Wynajem Eahora Juliet, rower dla kuriera",
+   "p": 300,
+   "v": 141,
+   "f": 0,
+   "ph": 4,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Wynajem rower górski dla kuriera, 2 baterie",
+   "p": 210,
+   "v": 43,
+   "f": 0,
+   "ph": 7,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Wynajem rower Cargo dla kuriera, 3 baterie",
+   "p": 250,
+   "v": 42,
+   "f": 0,
+   "ph": 2,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Mycie okien zewnętrznych Warszawa",
+   "p": null,
+   "v": 12,
+   "f": 0,
+   "ph": 1,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Mycie kostki brukowej Warszawa",
+   "p": null,
+   "v": 5,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Истекло"
+  },
+  {
+   "t": "Mycie elewacji Warszawa",
+   "p": null,
+   "v": 4,
+   "f": 0,
+   "ph": 0,
+   "m": 0,
+   "st": "Истекло"
+  }
+ ]
 };
