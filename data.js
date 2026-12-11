@@ -1614,7 +1614,7 @@ window.DATA={
  "chatSplit": [
   {
    "s": "Facebook Marketplace, Олександр Попов",
-   "rent": 76,
+   "rent": 77,
    "sale": 0,
    "unk": 0
   },
@@ -1636,5 +1636,6 @@ window.DATA={
    "sale": 5,
    "unk": 0
   }
- ]
+ ],
+ "popovChats": 77
 };
