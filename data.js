@@ -1609,7 +1609,7 @@ window.DATA={
  "lexChats": {
   "ads": 40,
   "page": 40,
-  "mp": 4
+  "mp": 29
  },
  "chatSplit": [
   {
@@ -1626,7 +1626,7 @@ window.DATA={
   },
   {
    "s": "Facebook Marketplace, Lex Lex",
-   "rent": 3,
+   "rent": 28,
    "sale": 1,
    "unk": 0
   },
