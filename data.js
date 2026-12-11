@@ -1605,5 +1605,10 @@ window.DATA={
  ],
  "lexDebt": 30.5,
  "mycieSpend": 58.2,
- "lexReach": 91996
+ "lexReach": 91996,
+ "lexChats": {
+  "ads": 29,
+  "page": 36,
+  "mp": 4
+ }
 };
