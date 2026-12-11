@@ -47,13 +47,12 @@ const S=(a,k)=>a.reduce((t,r)=>t+r[k],0);
 const $=id=>document.getElementById(id);
 const SECT=[
  {id:'overview',name:'Обзор'},
- {grp:'Facebook Marketplace'},
- {id:'mp-stats',name:'Статистика',mp:'stats'},
- {id:'mp-chats',name:'Чаты',mp:'chats'},
- {id:'fb-popov',name:'Оплаты (кабинет Попов)',cab:'FB Олександр Попов'},
- {grp:'Facebook Ads'},
- {id:'fb-lexlex',name:'Lex Lex',cab:'FB Lex Lex'},
- {id:'fb-mycie',name:'Mycie Domów',cab:'FB Mycie Domów'},
+ {grp:'Facebook'},
+ {id:'mp-stats',name:'Статистика',menu:'Marketplace (Попов)',mp:'stats'},
+ {id:'mp-chats',name:'Чаты',mp:'chats',hide:1},
+ {id:'fb-popov',name:'Оплаты (кабинет Попов)',cab:'FB Олександр Попов',hide:1},
+ {id:'fb-lexlex',name:'Lex Lex',menu:'Ads (Lex Lex)',cab:'FB Lex Lex'},
+ {id:'fb-mycie',name:'Mycie Domów',menu:'Ads (Mycie Domów)',cab:'FB Mycie Domów'},
  {id:'fb-unknown',name:'Не разнесено',cab:'FB, кабинет в злотых не открыт'},
  {grp:'OLX'},
  {id:'olx-main',name:'Основной (Legal Bikes)',cab:'OLX основной (Legal Bikes)'},
@@ -126,7 +125,7 @@ const bars=(el,cats,series,horiz)=>{if(!window.ApexCharts)return;const ch=new Ap
 const olxList=()=>{const T=k=>olx2.reduce((t,x)=>t+x[k],0);return `<div class="row row-deck row-cards mt-3">${kpi('Объявлений',olx2.length,'аккаунт VeloScoot_Części')}${kpi('Просмотры',int(T('v')),'')}${kpi('Показы телефона',int(T('ph')),'')}${kpi('Сообщения','≈ 50','OLX удаляет старые чаты')}<div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Объявления</h3></div><div class="table-responsive"><table class="table card-table table-vcenter table-striped"><thead><tr><th>Товар</th><th class="text-end hs">Цена, zł</th><th class="hs">Статус</th><th class="text-end">Просмотры</th><th class="text-end">Телефон</th><th class="text-end">Сообщения</th></tr></thead><tbody>${olx2.slice().sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.t)}</td><td class="text-end num hs">${x.p??''}</td><td class="hs"><span class="badge bg-secondary-lt">${esc(x.st)}</span></td><td class="text-end num">${int(x.v)}</td><td class="text-end num">${x.ph}</td><td class="text-end num fw-bold">${x.m}</td></tr>`).join('')}</tbody><tfoot><tr class="fw-bold"><td>Итого</td><td class="hs"></td><td class="hs"></td><td class="text-end num">${int(T('v'))}</td><td class="text-end num">${T('ph')}</td><td class="text-end num">${T('m')}</td></tr></tfoot></table></div><div class="card-footer text-secondary">Всего было примерно 50 сообщений. OLX хранит переписки 4 месяца, в колонке только сохранившиеся</div></div></div></div>`};
 const route=()=>{const id=location.hash.slice(1)||'overview';const s=SECT.find(x=>x.id==id)||SECT[0];
  charts.forEach(c=>c.destroy());charts=[];
- $('nav').innerHTML=SECT.map(x=>x.grp?`<div class="grp">${x.grp}</div>`:`<a class="nav-link${x.id==s.id?' active':''}" href="#${x.id}">${esc(x.name)}</a>`).join('');
+ const mpOn=['mp-stats','mp-chats','fb-popov'].includes(s.id);$('nav').innerHTML=SECT.filter(x=>!x.hide).map(x=>x.grp?`<div class="grp">${x.grp}</div>`:`<a class="nav-link${x.id==s.id||(x.id=='mp-stats'&&mpOn)?' active':''}" href="#${x.id}">${esc(x.menu||x.name)}</a>`).join('');
  if(s.mp){$('view').innerHTML=viewMp(s);if(s.mp=='stats'){stack('ch1');const c=LS.filter(l=>l.camp);bars('ch2',c.map(l=>l.short),[{name:'Показы',data:c.map(l=>l.camp.impr)},{name:'Охват',data:c.map(l=>l.camp.reach)}],true)}else stack('ch1')}
  else if(s.id=='overview'){$('view').innerHTML=viewOverview();combo('ch1',card,'uah','₴')}
  else if(s.id=='card'){$('view').innerHTML=viewCard();combo('ch1',card,'uah','₴')}
